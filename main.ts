@@ -275,6 +275,7 @@ const prunES = bfsPrune(40320, 24, edgeMove, slicePermMove, 10);
 // Node budget per cube (work, never the clock): the only limit on the search,
 // so output is identical on every run.
 const NODE_BUDGET = 25000000;
+const RESCUE_BUDGET = 10000000; // nodes the rescue pass may spend
 const P2_ATTEMPT_CAP = 150000; // nodes one phase-2 attempt may spend
 const TARGET_LEN = 19; // stop improving a cube once a solution this short is found
 const P1_MAX = 13; // deepest phase 1 worth trying
@@ -421,9 +422,9 @@ function solveCube(facelets) {
   }
   if (bestMoves !== null) return { moves: bestMoves, nodes };
   // Rescue: the main pass found nothing at all (the budget ran out before
-  // any solution). Spend one more budget looking for any solution up to
+  // any solution). Spend a smaller budget looking for any solution up to
   // 24 moves, phase 1 up to 14 deep.
-  nodeBudget = NODE_BUDGET;
+  nodeBudget = RESCUE_BUDGET;
   nodes = 0;
   exhausted = false;
   bestLen = 25;
