@@ -24,7 +24,6 @@ import { join } from 'node:path';
 // 2 counter-quarter). A cubie move lists, for each position, which cubie
 // moves there and how its orientation changes.
 const FACES = 'URFDLB';
-const OPP = [3, 4, 5, 0, 1, 2]; // opposite face of U R F D L B
 const CORNER_FACELET = [
   [8, 9, 20], [6, 18, 38], [0, 36, 47], [2, 45, 11],
   [29, 26, 15], [27, 44, 24], [33, 53, 42], [35, 17, 51],
@@ -274,7 +273,7 @@ const prunES = bfsPrune(40320, 24, edgeMove, slicePermMove, 10);
 // ---------------------------------------------------------------- search
 // Node budget per cube (work, never the clock): the only limit on the search,
 // so output is identical on every run.
-const NODE_BUDGET = 25000000;
+const NODE_BUDGET = 50000000;
 const RESCUE_BUDGET = 10000000; // nodes the rescue pass may spend
 const P2_ATTEMPT_CAP = 150000; // nodes one phase-2 attempt may spend
 const TARGET_LEN = 19; // stop improving a cube once a solution this short is found
@@ -330,7 +329,7 @@ function p2search(depth, maxDepth, cp, ep, sp, prevFace) {
   for (let pi = 0; pi < 10; pi++) {
     const m = P2[pi];
     const face = (m / 3) | 0;
-    if (face === prevFace || face === OPP[prevFace]) continue;
+    if (face === prevFace || (prevFace >= 3 && face === prevFace - 3)) continue;
     if (++nodes > nodeBudget) { exhausted = true; return; }
     if (nodes > p2Cap) { p2aborted = true; return; }
     const ncp = cornerMove[cp * 10 + pi];
@@ -381,7 +380,9 @@ function tryPhase2(d1) {
 // Phase-1 IDA*: enumerate paths of exactly maxDepth moves into G1. A path
 // that reaches G1 earlier was already tried at its own depth with at least
 // as much phase-2 room, so it is pruned here. Opposite faces commute, so a
-// move never follows a move on its own or the opposite face. The child's
+// move never follows a move on its own face; and of the two orders of an
+// opposite pair only the forward one (U before D, R before L, F before B)
+// is tried, since the reverse order reaches the same states. The child's
 // heuristic is checked in the parent loop, so a child that cannot fit is
 // never called.
 function p1search(depth, maxDepth, t, f, s, prevFace) {
@@ -392,7 +393,7 @@ function p1search(depth, maxDepth, t, f, s, prevFace) {
   }
   for (let m = 0; m < 18; m++) {
     const face = (m / 3) | 0;
-    if (face === prevFace || face === OPP[prevFace]) continue;
+    if (face === prevFace || (prevFace >= 3 && face === prevFace - 3)) continue;
     if (++nodes > nodeBudget) { exhausted = true; return; }
     const nt = twistMove[t * 18 + m];
     const nf = flipMove[f * 18 + m];
